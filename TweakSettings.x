@@ -1,11 +1,22 @@
+#import <Foundation/NSDictionary.h>
 #import <Foundation/NSUserDefaults.h>
 #import <Foundation/NSValue.h>
+#import <dispatch/dispatch.h>
 #import "TweakSettings.h"
 
+static void rydRegisterDefaults(void) {
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{
+        [[NSUserDefaults standardUserDefaults] registerDefaults:@{
+            EnabledKey: @YES,
+            ForceActionBarCountsKey: @YES,
+        }];
+    });
+}
+
 BOOL TweakEnabled() {
-    NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
-    NSNumber *value = [defaults objectForKey:EnabledKey];
-    return value ? [value boolValue] : YES;
+    rydRegisterDefaults();
+    return [[NSUserDefaults standardUserDefaults] boolForKey:EnabledKey];
 }
 
 BOOL VoteSubmissionEnabled() {
@@ -26,6 +37,11 @@ BOOL UseRawData() {
 
 BOOL UseRYDLikeData() {
     return [[NSUserDefaults standardUserDefaults] boolForKey:UseRYDLikeDataKey];
+}
+
+BOOL ForceShowActionBarCounts() {
+    rydRegisterDefaults();
+    return [[NSUserDefaults standardUserDefaults] boolForKey:ForceActionBarCountsKey];
 }
 
 void enableVoteSubmission(BOOL enabled) {

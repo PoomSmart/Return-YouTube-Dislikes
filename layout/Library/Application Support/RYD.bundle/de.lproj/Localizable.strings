@@ -9,5 +9,8 @@
 "RAW_DATA" = "Rohdaten der Dislikes";
 "RAW_DATA_DESC" = "Verwenden Sie nur die Dislike-Daten von Personen, die die RYD-Browsererweiterung oder diesen Tweak verwenden.";
 
+"FORCE_ACTION_BAR_COUNTS" = "Like- und Dislike-Zahlen erzwingen";
+"FORCE_ACTION_BAR_COUNTS_DESC" = "Zahlen in der Aktionsleiste anzeigen, die nur Symbole hat.";
+
 // On app launch
 "WANT_TO_ENABLE" = "Möchten Sie die Übermittlung Ihrer Like-/Dislike-Bewertungen an %@ nun genehmigen? Sie können dies jederzeit in den Einstellungen > %@ > %@ wieder deaktivieren.";

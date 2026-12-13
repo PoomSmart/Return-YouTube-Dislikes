@@ -9,5 +9,8 @@
 "RAW_DATA" = "Raw dislike data";
 "RAW_DATA_DESC" = "Use the dislike data only from the people that use the RYD browser extension or this tweak.";
 
+"FORCE_ACTION_BAR_COUNTS" = "Force show like and dislike numbers";
+"FORCE_ACTION_BAR_COUNTS_DESC" = "Show the numbers on the icon-only video action bar.";
+
 // On app launch
 "WANT_TO_ENABLE" = "Do you want to enable submission of your likes/dislikes data to %@ now? You may disable it later from Settings > %@ > %@.";

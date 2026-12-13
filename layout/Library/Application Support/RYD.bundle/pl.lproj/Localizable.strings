@@ -9,5 +9,8 @@
 "RAW_DATA" = "Surowe dane o niepolubieniach";
 "RAW_DATA_DESC" = "Używaj danych o niepolubieniach tylko od osób, które używają rozszerzenia przeglądarki RYD lub tego tweaku.";
 
+"FORCE_ACTION_BAR_COUNTS" = "Wymuś liczby polubień i niepolubień";
+"FORCE_ACTION_BAR_COUNTS_DESC" = "Pokaż liczby na pasku akcji, który ma same ikony.";
+
 // On app launch
 "WANT_TO_ENABLE" = "Czy chcesz teraz włączyć przesyłanie danych polubień/niepolubień do %@? Możesz to później wyłączyć w Ustawieniach > %@ > %@.";

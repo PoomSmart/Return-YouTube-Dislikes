@@ -9,5 +9,8 @@
 "RAW_DATA" = "原始踩数据";
 "RAW_DATA_DESC" = "仅使用使用RYD浏览器扩展或此调整的人的踩数据。";
 
+"FORCE_ACTION_BAR_COUNTS" = "强制显示喜欢和不喜欢的数量";
+"FORCE_ACTION_BAR_COUNTS_DESC" = "在只有图标的视频操作栏上显示数量。";
+
 // On app launch
 "WANT_TO_ENABLE" = "您想将您的顶/踩数据上传到 %@ 吗？您可随时通过“设置 > %@ > %@”关闭数据上传。";

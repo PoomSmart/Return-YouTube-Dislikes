@@ -9,5 +9,8 @@
 "RAW_DATA" = "Data tidak suka mentah";
 "RAW_DATA_DESC" = "Gunakan data tidak suka hanya dari orang-orang yang menggunakan ekstensi browser RYD atau tweak ini.";
 
+"FORCE_ACTION_BAR_COUNTS" = "Paksa tampilkan jumlah suka dan tidak suka";
+"FORCE_ACTION_BAR_COUNTS_DESC" = "Tampilkan jumlah pada bilah aksi video yang hanya berisi ikon.";
+
 // On app launch
 "WANT_TO_ENABLE" = "Apakah Anda ingin mengaktifkan pengiriman data suka / tidak suka Anda ke %@ sekarang? Anda dapat menonaktifkannya nanti dari pengaturan > %@ > %@.";

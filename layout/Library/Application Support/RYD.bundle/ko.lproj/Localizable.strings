@@ -9,5 +9,8 @@
 "RAW_DATA" = "원시 싫어요 데이터";
 "RAW_DATA_DESC" = "RYD 브라우저 확장 프로그램 또는 이 트윅을 사용하는 사람들로부터만 싫어요 데이터를 사용합니다.";
 
+"FORCE_ACTION_BAR_COUNTS" = "좋아요와 싫어요 수 강제 표시";
+"FORCE_ACTION_BAR_COUNTS_DESC" = "아이콘만 있는 동영상 작업 표시줄에 숫자를 표시합니다.";
+
 // On app launch
 "WANT_TO_ENABLE" = "%@ 에 좋아요/싫어요 데이터 제출을 활성화하시겠습니까? 나중에 설정 > %@ > %@ 에서 비활성화할 수 있습니다.";

@@ -1,8 +1,11 @@
 #import <HBLog.h>
 #import <UIKit/UIKit.h>
+#import <objc/runtime.h>
+#import <YouTubeHeader/ASDisplayNode.h>
 #import "API.h"
 #import "Settings.h"
 #import "Shared.h"
+#import "Shorts.h"
 #import "Tweak.h"
 #import "TweakSettings.h"
 #import "Vote.h"
@@ -165,7 +168,7 @@ static NSString *getVideoId(ASDisplayNode *containerNode) {
     return [pvc contentVideoID];
 }
 
-static void getVoteAndModifyButtons(
+void getVoteAndModifyButtons(
     NSString *videoId,
     int pairMode,
     void (^likeHandler)(NSString *likeCount, NSNumber *likeNumber),
@@ -274,31 +277,6 @@ static void setTextColor(NSMutableAttributedString *text) {
         }
     }
     else if (isVideoScrollableActionBar(self, node)) {
-        /*
-        Structure for the latest design
-        No existing ELMTextNode to work with :(
-
-        ELMContainerNode root
-        |-ELMContainerNode
-            |-ELMContainerNode
-            |-ELMContainerNode
-            |-ELMContainerNode id.video.non_scrollable_action_bar
-                |-ELMContainerNode
-                |-ELMContainerNode
-                    |-ELMContainerNode id.video.like.button
-                    |-ELMContainerNode
-                        |-ELMContainerNode
-                        |-ELMContainerNode
-                            |-ELMAnimatedVectorNode
-                |-ELMContainerNode
-                |-ELMContainerNode
-                    |-ELMContainerNode id.video.dislike.button
-                    |-ELMImageNode
-                |-ELMContainerNode
-                |-ELMContainerNode
-                |-ELMContainerNode
-                |-ELMContainerNode
-        */
         int pairMode = -1;
         BOOL isDislikeButtonModified = NO;
         ASDisplayNode *containerNode = node;
@@ -465,131 +443,6 @@ static void setTextNodeColor(ELMTextNode *node, UIColor *color) {
 
 %end
 
-static void layoutActionBar(YTReelWatchPlaybackOverlayView *self) {
-    if (!TweakEnabled() || self.didGetVote) return;
-    id spvc = [self parentResponder];
-    YTReelModel *model = [spvc valueForKey:@"_model"];
-    NSString *videoId;
-    @try {
-        videoId = [model endpoint].reelWatchEndpoint.videoId;
-    } @catch (id ex) {
-        videoId = [model command].reelWatchEndpoint.videoId;
-        if (videoId.length == 0 && [spvc isKindOfClass:%c(YTShortsPlayerViewController)])
-            videoId = [[[(YTShortsPlayerViewController *)spvc currentVideo] singleVideo] videoId];
-    }
-    HBLogDebug(@"RYD: Short ID: %@", videoId);
-    if (videoId == nil) return;
-    YTELMView *elmView = nil;
-    @try {
-        elmView = [self valueForKey:@"_actionBarView"];
-    } @catch (id ex) {}
-    if (elmView == nil) {
-        @try {
-            YTReelElementAsyncComponentView *view = [self valueForKey:@"_actionBarComponentView"];
-            elmView = [view valueForKey:@"_elementView"];
-        } @catch (id ex) {}
-    }
-    BOOL isNested = NO;
-    if (elmView == nil) {
-        @try {
-            YTReelElementAsyncComponentView *playerOverlayView = [self valueForKey:@"_playerOverlayView"];
-            elmView = [playerOverlayView valueForKey:@"_elementView"];
-            isNested = YES;
-        } @catch (id ex) {}
-    }
-    if (elmView == nil) return;
-    if ([elmView isKindOfClass:%c(YTReelWatchActionBarView)])
-        elmView = [elmView valueForKey:@"_actionBarElement"];
-    ELMContainerNode *containerNode;
-    if (isNested) {
-        ELMContainerNode *node = [elmView valueForKey:@"_rootNode"];
-        node = [node.yogaChildren firstObject];
-        containerNode = [node.yogaChildren yt_objectAtIndexOrNil:1];
-    } else
-        containerNode = [elmView valueForKey:@"_rootNode"];
-    ELMContainerNode *likeNode = [containerNode.yogaChildren firstObject];
-    ELMContainerNode *dislikeNode = [containerNode.yogaChildren yt_objectAtIndexOrNil:1];
-    BOOL foundLikeButton = NO;
-    BOOL foundDislikeButton = NO;
-    @try {
-        ELMComponent *likeOwningComponent = [[likeNode controller] owningComponent];
-        if ([likeOwningComponent owningComponent]) likeOwningComponent = [likeOwningComponent owningComponent];
-        foundLikeButton = [[likeOwningComponent templateURI] hasPrefix:@"reel_like_button"];
-        ELMComponent *dislikeOwningComponent = [[dislikeNode controller] owningComponent];
-        if ([dislikeOwningComponent owningComponent]) dislikeOwningComponent = [dislikeOwningComponent owningComponent];
-        foundDislikeButton = [[dislikeOwningComponent templateURI] hasPrefix:@"reel_dislike_button"];
-    } @catch (id ex) {
-        HBLogDebug(@"RYD: Error checking if like/dislike button is found: %@", ex);
-    }
-    if (!foundLikeButton) {
-        do {
-            likeNode = [likeNode.yogaChildren firstObject];
-        } while ([likeNode.accessibilityIdentifier isEqualToString:@"id.reel_like_button"]);
-        do {
-            likeNode = [likeNode.yogaChildren firstObject];
-        } while (likeNode.yogaChildren.count == 1);
-    }
-    if (!foundDislikeButton) {
-        do {
-            dislikeNode = [dislikeNode.yogaChildren firstObject];
-        } while ([dislikeNode.accessibilityIdentifier isEqualToString:@"id.reel_dislike_button"]);
-        do {
-            dislikeNode = [dislikeNode.yogaChildren firstObject];
-        } while (dislikeNode.yogaChildren.count == 1);
-    }
-    NSArray *likeChildren = likeNode.yogaChildren;
-    if (likeChildren.count == 1) likeChildren = ((ASDisplayNode *)[likeNode.yogaChildren firstObject]).yogaChildren;
-    ELMTextNode *shortLikeTextNode = [likeChildren yt_objectAtIndexOrNil:1];
-    NSArray *dislikeChildren = dislikeNode.yogaChildren;
-    if (dislikeChildren.count == 1) dislikeChildren = ((ASDisplayNode *)[dislikeNode.yogaChildren firstObject]).yogaChildren;
-    ELMTextNode *shortDislikeTextNode = [dislikeChildren yt_objectAtIndexOrNil:1];
-    if (shortLikeTextNode == nil || shortDislikeTextNode == nil || ![shortLikeTextNode isKindOfClass:%c(ELMTextNode)] || ![shortDislikeTextNode isKindOfClass:%c(ELMTextNode)]) {
-        HBLogDebug(@"RYD: Short like or dislike text node not found");
-        return;
-    }
-    __block NSMutableAttributedString *shortMutableDislikeText = [[NSMutableAttributedString alloc] initWithAttributedString:shortLikeTextNode.attributedText];
-    shortMutableDislikeText.mutableString.string = FETCHING;
-    shortDislikeTextNode.attributedText = shortMutableDislikeText;
-    getVoteAndModifyButtons(
-        videoId,
-        -1,
-        ^(NSString *likeCount, NSNumber *likeNumber) {
-            NSMutableAttributedString *shortMutableLikeText = [[NSMutableAttributedString alloc] initWithAttributedString:shortLikeTextNode.attributedText];
-            shortMutableLikeText.mutableString.string = likeCount;
-            shortLikeTextNode.attributedText = shortMutableLikeText;
-            shortLikeTextNode.accessibilityLabel = likeCount;
-        },
-        ^(NSString *dislikeCount, NSNumber *dislikeNumber) {
-            shortMutableDislikeText.mutableString.string = dislikeCount;
-            shortDislikeTextNode.attributedText = shortMutableDislikeText;
-            shortDislikeTextNode.accessibilityLabel = dislikeCount;
-        }
-    );
-    self.didGetVote = YES;
-}
-
-%hook YTReelWatchPlaybackOverlayView
-
-%property (assign, nonatomic) BOOL didGetVote;
-
-- (void)layoutActionBar {
-    %orig;
-    layoutActionBar(self);
-}
-
-%end
-
-%hook YTReelWatchPlaybackOverlayViewSub
-
-%property (assign, nonatomic) BOOL didGetVote;
-
-- (void)layoutActionBar {
-    %orig;
-    layoutActionBar((YTReelWatchPlaybackOverlayView *)self);
-}
-
-%end
-
 %hook YTRollingNumberNode
 
 %property (strong, nonatomic) NSString *updatedCount;
@@ -635,6 +488,144 @@ static void layoutActionBar(YTReelWatchPlaybackOverlayView *self) {
         default:
             return %orig;
     }
+}
+
+%end
+
+static const void *RYDCountLabelKey = &RYDCountLabelKey;
+static const void *RYDCountVideoKey = &RYDCountVideoKey;
+static const void *RYDCountIsLikeKey = &RYDCountIsLikeKey;
+
+static BOOL rydIsActionBarCountButton(NSString *identifier, BOOL *isLike) {
+    if ([identifier isEqualToString:RYDVideoLikeButtonID]) {
+        if (isLike) *isLike = YES;
+        return YES;
+    }
+    if ([identifier isEqualToString:RYDVideoDislikeButtonID]) {
+        if (isLike) *isLike = NO;
+        return YES;
+    }
+    return NO;
+}
+
+static NSString *rydVideoIdFromView(UIView *view) {
+    Class watchClass = %c(YTWatchViewController);
+    UIResponder *responder = view;
+    while (responder) {
+        if (watchClass && [responder isKindOfClass:watchClass]) {
+            NSString *videoId = nil;
+            @try {
+                videoId = [responder valueForKey:@"_videoID"];
+            } @catch (id ex) {}
+            if (videoId.length) return videoId;
+        }
+        responder = responder.nextResponder;
+    }
+    return nil;
+}
+
+static void rydPlaceCountLabel(UIView *button, UILabel *label) {
+    if (button.bounds.size.width < 1) return;
+    UIView *parent = button.superview;
+    BOOL roomBelow = parent && CGRectGetMaxY(button.frame) + 14 <= CGRectGetHeight(parent.bounds) + 1;
+    CGFloat y = roomBelow ? button.bounds.size.height : MAX(0, button.bounds.size.height - 13);
+    label.frame = CGRectMake(-12, y, button.bounds.size.width + 24, 13);
+    [button bringSubviewToFront:label];
+    UIView *ancestor = button;
+    for (NSInteger i = 0; i < 6 && ancestor; i++) {
+        ancestor.clipsToBounds = NO;
+        ancestor.layer.masksToBounds = NO;
+        ancestor = ancestor.superview;
+    }
+}
+
+static void rydLoadCountLabel(UIView *button, UILabel *label, NSInteger tries) {
+    NSString *videoId = rydVideoIdFromView(button);
+    if (videoId.length == 0) {
+        if (tries >= 8) return;
+        dispatch_async(dispatch_get_main_queue(), ^{
+            rydLoadCountLabel(button, label, tries + 1);
+        });
+        return;
+    }
+    NSString *loaded = objc_getAssociatedObject(label, RYDCountVideoKey);
+    if ([loaded isEqualToString:videoId]) return;
+    objc_setAssociatedObject(label, RYDCountVideoKey, videoId, OBJC_ASSOCIATION_COPY_NONATOMIC);
+    label.text = FETCHING;
+    UIColor *color = [currentColorPalette() textPrimary];
+    label.textColor = color ?: UIColor.whiteColor;
+    BOOL isLike = [objc_getAssociatedObject(label, RYDCountIsLikeKey) boolValue];
+    getVoteFromVideoWithHandler(cache, videoId, maxRetryCount, ^(NSDictionary *data, NSString *error) {
+        dispatch_async(dispatch_get_main_queue(), ^{
+            if (!ForceShowActionBarCounts() || label.superview == nil) return;
+            if (isLike)
+                label.text = error ? FAILED : getNormalizedLikes(getLikeData(data), nil);
+            else
+                label.text = getNormalizedDislikes(getDislikeData(data), error);
+        });
+    });
+}
+
+static void rydAttachCountLabel(UIView *button, BOOL isLike) {
+    if (!TweakEnabled() || !ForceShowActionBarCounts() || !button) return;
+    UILabel *label = objc_getAssociatedObject(button, RYDCountLabelKey);
+    if (!label) {
+        label = [[UILabel alloc] init];
+        label.font = [UIFont systemFontOfSize:11 weight:UIFontWeightMedium];
+        label.textAlignment = NSTextAlignmentCenter;
+        label.text = FETCHING;
+        label.textColor = UIColor.whiteColor;
+        label.userInteractionEnabled = NO;
+        label.backgroundColor = UIColor.clearColor;
+        objc_setAssociatedObject(label, RYDCountIsLikeKey, @(isLike), OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        objc_setAssociatedObject(button, RYDCountLabelKey, label, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        [button addSubview:label];
+    }
+    rydPlaceCountLabel(button, label);
+    rydLoadCountLabel(button, label, 0);
+}
+
+static void rydRemoveCountLabel(UIView *button) {
+    UILabel *label = objc_getAssociatedObject(button, RYDCountLabelKey);
+    if (!label) return;
+    [label removeFromSuperview];
+    objc_setAssociatedObject(button, RYDCountLabelKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+}
+
+%hook UIView
+
+- (void)setAccessibilityIdentifier:(NSString *)identifier {
+    %orig;
+    BOOL isLike = NO;
+    if (rydIsActionBarCountButton(identifier, &isLike))
+        rydAttachCountLabel(self, isLike);
+}
+
+- (void)layoutSubviews {
+    %orig;
+    if (!ForceShowActionBarCounts()) {
+        rydRemoveCountLabel(self);
+        return;
+    }
+    UILabel *label = objc_getAssociatedObject(self, RYDCountLabelKey);
+    if (label) {
+        rydPlaceCountLabel(self, label);
+        return;
+    }
+    BOOL isLike = NO;
+    if (rydIsActionBarCountButton(self.accessibilityIdentifier, &isLike))
+        rydAttachCountLabel(self, isLike);
+}
+
+%end
+
+%hook ASDisplayNode
+
+- (void)setAccessibilityIdentifier:(NSString *)identifier {
+    %orig;
+    BOOL isLike = NO;
+    if (rydIsActionBarCountButton(identifier, &isLike))
+        rydAttachCountLabel(self.view, isLike);
 }
 
 %end

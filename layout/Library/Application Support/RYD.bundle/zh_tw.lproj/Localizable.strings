@@ -9,5 +9,8 @@
 "RAW_DATA" = "原始爛數據";
 "RAW_DATA_DESC" = "僅使用來自使用RYD瀏覽器擴展或此調整的人的爛數據。";
 
+"FORCE_ACTION_BAR_COUNTS" = "強制顯示喜歡和不喜歡的數量";
+"FORCE_ACTION_BAR_COUNTS_DESC" = "在只有圖示的影片操作列上顯示數量。";
+
 // On app launch
 "WANT_TO_ENABLE" = "您願意將按下的\"讚/爛\"資料上傳到 %@ 嗎? 您稍後可以在設定中關閉 > %@ > %@.";

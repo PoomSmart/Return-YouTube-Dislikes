@@ -9,5 +9,8 @@
 "RAW_DATA" = "Nyers dislike adatok";
 "RAW_DATA_DESC" = "Csak azoknak az embereknek a dislike adatait használja, akik az RYD böngészőbővítményt vagy ezt a tweak-et használják.";
 
+"FORCE_ACTION_BAR_COUNTS" = "Like- és dislike-számok kényszerített megjelenítése";
+"FORCE_ACTION_BAR_COUNTS_DESC" = "Számok megjelenítése a csak ikonokat tartalmazó videós műveletsávon.";
+
 // On app launch
 "WANT_TO_ENABLE" = "Engedélyezi a tetszésnyilvánítási/nemtetszésnyilvánítási adatok elküldését a %@ számára? Később letilthatja a Beállítások > %@ > %@ menüpontban.";

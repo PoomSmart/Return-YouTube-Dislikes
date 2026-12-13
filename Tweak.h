@@ -10,6 +10,7 @@
 #import <YouTubeHeader/ELMTextNode.h>
 #import <YouTubeHeader/UIView+AsyncDisplayKit.h>
 #import <YouTubeHeader/YTAlertView.h>
+#import <YouTubeHeader/YTAssetLoader.h>
 #import <YouTubeHeader/YTAppDelegate.h>
 #import <YouTubeHeader/YTAppViewController.h>
 #import <YouTubeHeader/YTAsyncCollectionView.h>
@@ -24,13 +25,9 @@
 #import <YouTubeHeader/YTPageStyleController.h>
 #import <YouTubeHeader/YTPlayerViewController.h>
 #import <YouTubeHeader/YTQTMButton.h>
-#import <YouTubeHeader/YTReelElementAsyncComponentView.h>
-#import <YouTubeHeader/YTReelModel.h>
 #import <YouTubeHeader/YTReelWatchLikesController.h>
-#import <YouTubeHeader/YTReelWatchPlaybackOverlayView.h>
 #import <YouTubeHeader/YTRollingNumberNode.h>
 #import <YouTubeHeader/YTRollingNumberView.h>
-#import <YouTubeHeader/YTShortsPlayerViewController.h>
 #import <YouTubeHeader/YTWatchController.h>
 
 @interface YTRollingNumberNode (RYD)
@@ -39,6 +36,9 @@
 - (void)updateCount:(NSString *)updateCount color:(UIColor *)color;
 @end
 
-@interface YTReelWatchPlaybackOverlayView (RYD)
-@property (assign, nonatomic) BOOL didGetVote;
-@end
+void getVoteAndModifyButtons(
+    NSString *videoId,
+    int pairMode,
+    void (^likeHandler)(NSString *likeCount, NSNumber *likeNumber),
+    void (^dislikeHandler)(NSString *dislikeCount, NSNumber *dislikeNumber)
+);

@@ -9,5 +9,8 @@
 "RAW_DATA" = "Données brutes de dislikes";
 "RAW_DATA_DESC" = "Utilisez uniquement les données de dislikes des personnes qui utilisent l'extension de navigateur RYD ou ce tweak.";
 
+"FORCE_ACTION_BAR_COUNTS" = "Forcer les nombres de j'aime et de je n'aime pas";
+"FORCE_ACTION_BAR_COUNTS_DESC" = "Afficher les nombres sur la barre d'actions qui ne montre que des icônes.";
+
 // On app launch
 "WANT_TO_ENABLE" = "Voulez-vous autoriser l'envoi de vos données de likes/dislikes à %@ ? Vous pouvez le désactiver à tout moment dans Réglages > %@ > %@.";

@@ -9,5 +9,8 @@
 "RAW_DATA" = "Dữ liệu không thích thô";
 "RAW_DATA_DESC" = "Sử dụng dữ liệu không thích chỉ từ những người sử dụng tiện ích mở rộng trình duyệt RYD hoặc tinh chỉnh này.";
 
+"FORCE_ACTION_BAR_COUNTS" = "Buộc hiện số lượt thích và không thích";
+"FORCE_ACTION_BAR_COUNTS_DESC" = "Hiện số trên thanh hành động video chỉ có biểu tượng.";
+
 // On app launch
 "WANT_TO_ENABLE" = "Bạn có muốn chia sẻ dữ liệu về các lượt thích/không thích của bạn tới %@ bây giờ không? Bạn có thể tắt tùy chọn này trong Cài đặt của YouTube > %@ > %@.";

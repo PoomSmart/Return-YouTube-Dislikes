@@ -9,5 +9,8 @@
 "RAW_DATA" = "Dati grezzi dei non mi piace";
 "RAW_DATA_DESC" = "Usa solo i dati dei non mi piace delle persone che utilizzano l'estensione del browser RYD o questo tweak.";
 
+"FORCE_ACTION_BAR_COUNTS" = "Forza i numeri di mi piace e non mi piace";
+"FORCE_ACTION_BAR_COUNTS_DESC" = "Mostra i numeri sulla barra delle azioni che ha solo icone.";
+
 // On app launch
 "WANT_TO_ENABLE" = "Vuoi abilitare ora l'invio dei dati relativi ai tuoi mi piace/non mi piace a %@? Puoi disabilitarlo in seguito in Impostazioni > %@ > %@.";

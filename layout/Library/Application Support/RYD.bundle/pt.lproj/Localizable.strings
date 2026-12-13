@@ -9,5 +9,8 @@
 "RAW_DATA" = "Dados brutos de não gostei";
 "RAW_DATA_DESC" = "Use apenas os dados de não gostei das pessoas que usam a extensão do navegador RYD ou este ajuste.";
 
+"FORCE_ACTION_BAR_COUNTS" = "Forçar números de gostos e não gostos";
+"FORCE_ACTION_BAR_COUNTS_DESC" = "Mostrar os números na barra de ações que só tem ícones.";
+
 // On app launch
 "WANT_TO_ENABLE" = "Você deseja ativar o envio de seus dados de curtidas/não curtidas para %@ agora? Você pode desativá-lo mais tarde em Configurações > %@ > %@.";

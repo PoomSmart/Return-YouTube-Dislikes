@@ -98,6 +98,16 @@ NSBundle *RYDBundle() {
         }
         settingItemId:0];
     [sectionItems addObject:exactLike];
+    YTSettingsSectionItem *forceCounts = [%c(YTSettingsSectionItem) switchItemWithTitle:LOC(@"FORCE_ACTION_BAR_COUNTS")
+        titleDescription:LOC(@"FORCE_ACTION_BAR_COUNTS_DESC")
+        accessibilityIdentifier:nil
+        switchOn:ForceShowActionBarCounts()
+        switchBlock:^BOOL (YTSettingsCell *cell, BOOL enabled) {
+            [[NSUserDefaults standardUserDefaults] setBool:enabled forKey:ForceActionBarCountsKey];
+            return YES;
+        }
+        settingItemId:0];
+    [sectionItems addObject:forceCounts];
     YTSettingsSectionItem *rawData = [%c(YTSettingsSectionItem) switchItemWithTitle:LOC(@"RAW_DATA")
         titleDescription:LOC(@"RAW_DATA_DESC")
         accessibilityIdentifier:nil

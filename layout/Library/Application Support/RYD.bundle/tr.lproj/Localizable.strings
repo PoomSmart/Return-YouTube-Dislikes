@@ -9,5 +9,8 @@
 "RAW_DATA" = "Ham beğenmeme verisi";
 "RAW_DATA_DESC" = "Yalnızca RYD tarayıcı uzantısını veya bu tweak'i kullanan kişilerin beğenmeme verilerini kullan.";
 
+"FORCE_ACTION_BAR_COUNTS" = "Beğeni ve beğenmeme sayılarını zorla göster";
+"FORCE_ACTION_BAR_COUNTS_DESC" = "Yalnızca simge olan video işlem çubuğunda sayıları göster.";
+
 // On app launch
 "WANT_TO_ENABLE" = "Beğenme/beğenmeme verilerinin %@'ye gönderilmesini şimdi etkinleştirmek istiyor musun? Bunu daha sonra Ayarlar > %@ > %@ bölümünden devre dışı bırakabilirsin.";

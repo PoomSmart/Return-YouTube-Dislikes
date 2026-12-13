@@ -9,5 +9,8 @@
 "RAW_DATA" = "生の低評価データ";
 "RAW_DATA_DESC" = "RYDブラウザー拡張機能またはこのツイークを使用している人からのみ低評価データを使用します。";
 
+"FORCE_ACTION_BAR_COUNTS" = "高評価と低評価の数を強制表示";
+"FORCE_ACTION_BAR_COUNTS_DESC" = "アイコンだけの動画アクションバーに数を表示します。";
+
 // On app launch
 "WANT_TO_ENABLE" = "高評価/低評価のデータを %@ に送信することを許可しますか？後から設定 > %@ > %@ で無効にすることができます。";

@@ -9,5 +9,8 @@
 "RAW_DATA" = "Date brute despre nu aprecieri";
 "RAW_DATA_DESC" = "Utilizați datele despre nu aprecieri doar de la persoanele care folosesc extensia de browser RYD sau acest tweak.";
 
+"FORCE_ACTION_BAR_COUNTS" = "Forțează numerele de aprecieri și dezaprecieri";
+"FORCE_ACTION_BAR_COUNTS_DESC" = "Afișează numerele pe bara de acțiuni care are doar pictograme.";
+
 // On app launch
 "WANT_TO_ENABLE" = "Doriți să activați acum trimiterea datelor dvs. despre apreciez/nu apreciez către %@? Puteți să-l dezactivați mai târziu din Setări > %@ > %@.";
