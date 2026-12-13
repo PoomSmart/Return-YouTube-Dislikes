@@ -137,6 +137,20 @@ __strong YTRollingNumberNode *infoDislikeRollingNumberNode = nil;
 
 __strong NSMutableAttributedString *mutableDislikeText = nil;
 
+static NSString *rydIvarString(id object, const char *name) {
+    if (!object || !name) return nil;
+    Ivar ivar = class_getInstanceVariable(object_getClass(object), name);
+    if (!ivar) return nil;
+    id value = object_getIvar(object, ivar);
+    return [value isKindOfClass:[NSString class]] ? value : nil;
+}
+
+static NSString *rydWatchVideoId(id watchController) {
+    NSString *videoId = rydIvarString(watchController, "_videoId");
+    if (videoId.length) return videoId;
+    return rydIvarString(watchController, "_videoID");
+}
+
 static NSString *getVideoId(ASDisplayNode *containerNode) {
     UIViewController *vc = [containerNode closestViewController];
     if (![vc isKindOfClass:%c(YTWatchNextResultsViewController)]) {
@@ -149,8 +163,10 @@ static NSString *getVideoId(ASDisplayNode *containerNode) {
             }
             vc = parentViewController;
         } while (parentViewController);
-        if ([parentViewController isKindOfClass:%c(YTWatchViewController)])
-            return [parentViewController valueForKeyPath:@"_videoID"];
+        if ([parentViewController isKindOfClass:%c(YTWatchViewController)]) {
+            NSString *videoId = rydWatchVideoId(parentViewController);
+            if (videoId.length) return videoId;
+        }
     }
     YTPlayerViewController *pvc;
     NSObject *wc;
@@ -510,13 +526,15 @@ static BOOL rydIsActionBarCountButton(NSString *identifier, BOOL *isLike) {
 
 static NSString *rydVideoIdFromView(UIView *view) {
     Class watchClass = %c(YTWatchViewController);
+    Class playerClass = %c(YTPlayerViewController);
     UIResponder *responder = view;
     while (responder) {
         if (watchClass && [responder isKindOfClass:watchClass]) {
-            NSString *videoId = nil;
-            @try {
-                videoId = [responder valueForKey:@"_videoID"];
-            } @catch (id ex) {}
+            NSString *videoId = rydWatchVideoId(responder);
+            if (videoId.length) return videoId;
+        }
+        if (playerClass && [responder isKindOfClass:playerClass]) {
+            NSString *videoId = [(YTPlayerViewController *)responder contentVideoID];
             if (videoId.length) return videoId;
         }
         responder = responder.nextResponder;
@@ -530,24 +548,15 @@ static void rydPlaceCountLabel(UIView *button, UILabel *label) {
     BOOL roomBelow = parent && CGRectGetMaxY(button.frame) + 14 <= CGRectGetHeight(parent.bounds) + 1;
     CGFloat y = roomBelow ? button.bounds.size.height : MAX(0, button.bounds.size.height - 13);
     label.frame = CGRectMake(-12, y, button.bounds.size.width + 24, 13);
+    button.clipsToBounds = NO;
+    if (parent && ![parent isKindOfClass:[UIScrollView class]])
+        parent.clipsToBounds = NO;
     [button bringSubviewToFront:label];
-    UIView *ancestor = button;
-    for (NSInteger i = 0; i < 6 && ancestor; i++) {
-        ancestor.clipsToBounds = NO;
-        ancestor.layer.masksToBounds = NO;
-        ancestor = ancestor.superview;
-    }
 }
 
-static void rydLoadCountLabel(UIView *button, UILabel *label, NSInteger tries) {
+static void rydLoadCountLabel(UIView *button, UILabel *label) {
     NSString *videoId = rydVideoIdFromView(button);
-    if (videoId.length == 0) {
-        if (tries >= 8) return;
-        dispatch_async(dispatch_get_main_queue(), ^{
-            rydLoadCountLabel(button, label, tries + 1);
-        });
-        return;
-    }
+    if (videoId.length == 0) return;
     NSString *loaded = objc_getAssociatedObject(label, RYDCountVideoKey);
     if ([loaded isEqualToString:videoId]) return;
     objc_setAssociatedObject(label, RYDCountVideoKey, videoId, OBJC_ASSOCIATION_COPY_NONATOMIC);
@@ -582,7 +591,7 @@ static void rydAttachCountLabel(UIView *button, BOOL isLike) {
         [button addSubview:label];
     }
     rydPlaceCountLabel(button, label);
-    rydLoadCountLabel(button, label, 0);
+    rydLoadCountLabel(button, label);
 }
 
 static void rydRemoveCountLabel(UIView *button) {
@@ -610,6 +619,8 @@ static void rydRemoveCountLabel(UIView *button) {
     UILabel *label = objc_getAssociatedObject(self, RYDCountLabelKey);
     if (label) {
         rydPlaceCountLabel(self, label);
+        if (objc_getAssociatedObject(label, RYDCountVideoKey) == nil)
+            rydLoadCountLabel(self, label);
         return;
     }
     BOOL isLike = NO;
