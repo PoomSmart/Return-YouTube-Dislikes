@@ -575,8 +575,35 @@ static void rydLoadCountLabel(UIView *button, UILabel *label) {
     });
 }
 
+static BOOL rydViewHasCountText(UIView *view, UIView *skip) {
+    if (view == skip || view.hidden || view.alpha < 0.01) return NO;
+    if ([view isKindOfClass:[UILabel class]] && ((UILabel *)view).text.length > 0)
+        return YES;
+    for (UIView *subview in view.subviews) {
+        if (rydViewHasCountText(subview, skip)) return YES;
+    }
+    return NO;
+}
+
+static BOOL rydButtonHasOwnCount(UIView *button) {
+    if (button.bounds.size.height >= 1 && button.bounds.size.width > button.bounds.size.height + 20)
+        return YES;
+    UILabel *ours = objc_getAssociatedObject(button, RYDCountLabelKey);
+    for (UIView *subview in button.subviews) {
+        if (subview == ours) continue;
+        if (rydViewHasCountText(subview, ours)) return YES;
+    }
+    return NO;
+}
+
+static void rydRemoveCountLabel(UIView *button);
+
 static void rydAttachCountLabel(UIView *button, BOOL isLike) {
     if (!TweakEnabled() || !ForceShowActionBarCounts() || !button) return;
+    if (rydButtonHasOwnCount(button)) {
+        rydRemoveCountLabel(button);
+        return;
+    }
     UILabel *label = objc_getAssociatedObject(button, RYDCountLabelKey);
     if (!label) {
         label = [[UILabel alloc] init];
@@ -601,42 +628,37 @@ static void rydRemoveCountLabel(UIView *button) {
     objc_setAssociatedObject(button, RYDCountLabelKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
 }
 
-%hook UIView
-
-- (void)setAccessibilityIdentifier:(NSString *)identifier {
-    %orig;
-    BOOL isLike = NO;
-    if (rydIsActionBarCountButton(identifier, &isLike))
-        rydAttachCountLabel(self, isLike);
-}
-
-- (void)layoutSubviews {
-    %orig;
-    if (!ForceShowActionBarCounts()) {
-        rydRemoveCountLabel(self);
-        return;
-    }
-    UILabel *label = objc_getAssociatedObject(self, RYDCountLabelKey);
-    if (label) {
-        rydPlaceCountLabel(self, label);
-        if (objc_getAssociatedObject(label, RYDCountVideoKey) == nil)
-            rydLoadCountLabel(self, label);
-        return;
-    }
-    BOOL isLike = NO;
-    if (rydIsActionBarCountButton(self.accessibilityIdentifier, &isLike))
-        rydAttachCountLabel(self, isLike);
-}
-
-%end
-
 %hook ASDisplayNode
 
 - (void)setAccessibilityIdentifier:(NSString *)identifier {
     %orig;
+    if (!self.isNodeLoaded) return;
     BOOL isLike = NO;
     if (rydIsActionBarCountButton(identifier, &isLike))
         rydAttachCountLabel(self.view, isLike);
+}
+
+- (void)layout {
+    %orig;
+    if (!self.isNodeLoaded) return;
+    UIView *view = self.view;
+    if (!view) return;
+    UILabel *existing = objc_getAssociatedObject(view, RYDCountLabelKey);
+    BOOL isCountButton = rydIsActionBarCountButton(self.accessibilityIdentifier, NULL);
+    if (!existing && !isCountButton) return;
+    if (!ForceShowActionBarCounts() || rydButtonHasOwnCount(view)) {
+        rydRemoveCountLabel(view);
+        return;
+    }
+    if (existing) {
+        rydPlaceCountLabel(view, existing);
+        if (objc_getAssociatedObject(existing, RYDCountVideoKey) == nil)
+            rydLoadCountLabel(view, existing);
+        return;
+    }
+    BOOL isLike = NO;
+    if (rydIsActionBarCountButton(self.accessibilityIdentifier, &isLike))
+        rydAttachCountLabel(view, isLike);
 }
 
 %end
