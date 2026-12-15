@@ -629,12 +629,48 @@ static void rydLoadCountLabel(UIView *button, UIView *label) {
     });
 }
 
+static BOOL rydTextLooksLikeCount(NSString *text) {
+    if (text.length == 0) return NO;
+    NSString *trimmed = [text stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
+    if (trimmed.length == 0 || trimmed.length > 8) return NO;
+    if (![[NSCharacterSet decimalDigitCharacterSet] characterIsMember:[trimmed characterAtIndex:0]]) return NO;
+    NSCharacterSet *allowed = [NSCharacterSet characterSetWithCharactersInString:@"0123456789.,KMBkmb"];
+    return [trimmed rangeOfCharacterFromSet:[allowed invertedSet]].location == NSNotFound;
+}
+
+static BOOL rydNodeShowsCount(ASDisplayNode *node) {
+    if (!node || node.isHidden) return NO;
+    Class textClass = %c(ASTextNode);
+    if (textClass && [node isKindOfClass:textClass])
+        return rydTextLooksLikeCount(((ASTextNode *)node).attributedText.string);
+    Class rollingClass = %c(YTRollingNumberNode);
+    if (rollingClass && [node isKindOfClass:rollingClass]) return YES;
+    for (ASDisplayNode *child in node.yogaChildren) {
+        if (child.isHidden) continue;
+        if (textClass && [child isKindOfClass:textClass] && rydTextLooksLikeCount(((ASTextNode *)child).attributedText.string))
+            return YES;
+        if (rollingClass && [child isKindOfClass:rollingClass]) return YES;
+    }
+    return NO;
+}
+
 static BOOL rydViewHasCountText(UIView *view, UIView *skip) {
     if (view == skip || view.hidden || view.alpha < 0.01) return NO;
-    Class formattedClass = %c(YTFormattedStringLabel);
-    if (formattedClass && [view isKindOfClass:formattedClass]) return NO;
-    if ([view isKindOfClass:[UILabel class]] && ((UILabel *)view).text.length > 0)
-        return YES;
+    if (objc_getAssociatedObject(view, RYDCountIsLikeKey)) return NO;
+    if ([view isKindOfClass:[UILabel class]]) {
+        UILabel *label = (UILabel *)view;
+        NSString *text = label.text.length ? label.text : label.attributedText.string;
+        if (rydTextLooksLikeCount(text)) return YES;
+    }
+    Class displayClass = %c(_ASDisplayView);
+    if (displayClass && [view isKindOfClass:displayClass]) {
+        ASDisplayNode *node = ((_ASDisplayView *)view).keepalive_node;
+        Class textClass = %c(ASTextNode);
+        if (textClass && [node isKindOfClass:textClass] && rydTextLooksLikeCount(((ASTextNode *)node).attributedText.string))
+            return YES;
+    }
+    Class rollingViewClass = %c(YTRollingNumberView);
+    if (rollingViewClass && [view isKindOfClass:rollingViewClass]) return YES;
     for (UIView *subview in view.subviews) {
         if (rydViewHasCountText(subview, skip)) return YES;
     }
@@ -644,10 +680,15 @@ static BOOL rydViewHasCountText(UIView *view, UIView *skip) {
 static BOOL rydButtonHasOwnCount(UIView *button) {
     if (button.bounds.size.height >= 1 && button.bounds.size.width > button.bounds.size.height + 20)
         return YES;
-    UILabel *ours = objc_getAssociatedObject(button, RYDCountLabelKey);
-    for (UIView *subview in button.subviews) {
-        if (subview == ours) continue;
-        if (rydViewHasCountText(subview, ours)) return YES;
+    UIView *ours = objc_getAssociatedObject(button, RYDCountLabelKey);
+    if (rydViewHasCountText(button, ours)) return YES;
+    Class displayClass = %c(_ASDisplayView);
+    if (!displayClass || ![button isKindOfClass:displayClass]) return NO;
+    ASDisplayNode *node = ((_ASDisplayView *)button).keepalive_node;
+    if (rydNodeShowsCount(node)) return YES;
+    for (ASDisplayNode *sibling in node.supernode.yogaChildren) {
+        if (sibling == node) continue;
+        if (rydNodeShowsCount(sibling)) return YES;
     }
     return NO;
 }
