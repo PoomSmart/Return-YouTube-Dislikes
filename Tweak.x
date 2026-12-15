@@ -542,41 +542,97 @@ static NSString *rydVideoIdFromView(UIView *view) {
     return nil;
 }
 
-static void rydPlaceCountLabel(UIView *button, UILabel *label) {
+static const NSInteger RYDActionLabelTypeKind = 22;
+static const NSInteger RYDActionLabelTypeVariant = 16;
+
+static void rydSetCountText(UIView *label, NSString *text) {
+    Class formattedClass = %c(YTFormattedStringLabel);
+    if (formattedClass && [label isKindOfClass:formattedClass]) {
+        YTFormattedStringLabel *formatted = (YTFormattedStringLabel *)label;
+        [formatted setFormattedString:[%c(YTIFormattedString) formattedStringWithString:text ?: @""]];
+        if ([%c(YTPageStyleController) respondsToSelector:@selector(pageStyle)])
+            [formatted pageStyleDidChange:[%c(YTPageStyleController) pageStyle]];
+        return;
+    }
+    ((UILabel *)label).text = text;
+}
+
+static YTSlimVideoDetailsActionView *rydEnclosingActionView(UIView *view) {
+    Class actionClass = %c(YTSlimVideoDetailsActionView);
+    UIView *cursor = view;
+    while (cursor) {
+        if (actionClass && [cursor isKindOfClass:actionClass])
+            return (YTSlimVideoDetailsActionView *)cursor;
+        cursor = cursor.superview;
+    }
+    return nil;
+}
+
+static void rydPlaceCountLabel(UIView *button, UIView *label) {
     if (button.bounds.size.width < 1) return;
+    YTSlimVideoDetailsActionView *actionView = rydEnclosingActionView(button);
+    if (actionView) {
+        UIView *title = actionView.label;
+        if (CGRectGetHeight(title.frame) < 1)
+            return;
+        CGFloat height = 16;
+        CGSize fit = [label sizeThatFits:CGSizeMake(MAX(CGRectGetWidth(actionView.bounds), 44), 40)];
+        if (fit.height >= 10 && fit.height <= 40)
+            height = ceil(fit.height);
+        CGFloat y = CGRectGetMaxY(title.frame) + 2;
+        label.frame = CGRectMake(0, y, CGRectGetWidth(actionView.bounds), height);
+        label.alpha = title.alpha;
+        actionView.clipsToBounds = NO;
+        UIView *parent = actionView.superview;
+        while (parent && ![parent isKindOfClass:[UIScrollView class]]) {
+            parent.clipsToBounds = NO;
+            parent = parent.superview;
+        }
+        if (label.superview != actionView)
+            [actionView addSubview:label];
+        [actionView bringSubviewToFront:label];
+        return;
+    }
+    CGFloat height = 16;
+    CGSize fit = [label sizeThatFits:CGSizeMake(MAX(button.bounds.size.width, 44), 32)];
+    if (fit.height >= 10 && fit.height <= 32)
+        height = ceil(fit.height);
     UIView *parent = button.superview;
-    BOOL roomBelow = parent && CGRectGetMaxY(button.frame) + 14 <= CGRectGetHeight(parent.bounds) + 1;
-    CGFloat y = roomBelow ? button.bounds.size.height : MAX(0, button.bounds.size.height - 13);
-    label.frame = CGRectMake(-12, y, button.bounds.size.width + 24, 13);
+    BOOL roomBelow = parent && CGRectGetMaxY(button.frame) + height + 1 <= CGRectGetHeight(parent.bounds) + 1;
+    CGFloat y = roomBelow ? button.bounds.size.height : MAX(0, button.bounds.size.height - height);
+    label.frame = CGRectMake(-12, y, button.bounds.size.width + 24, height);
     button.clipsToBounds = NO;
     if (parent && ![parent isKindOfClass:[UIScrollView class]])
         parent.clipsToBounds = NO;
     [button bringSubviewToFront:label];
 }
 
-static void rydLoadCountLabel(UIView *button, UILabel *label) {
+static void rydLoadCountLabel(UIView *button, UIView *label) {
     NSString *videoId = rydVideoIdFromView(button);
     if (videoId.length == 0) return;
     NSString *loaded = objc_getAssociatedObject(label, RYDCountVideoKey);
     if ([loaded isEqualToString:videoId]) return;
     objc_setAssociatedObject(label, RYDCountVideoKey, videoId, OBJC_ASSOCIATION_COPY_NONATOMIC);
-    label.text = FETCHING;
-    UIColor *color = [currentColorPalette() textPrimary];
-    label.textColor = color ?: UIColor.whiteColor;
+    rydSetCountText(label, FETCHING);
+    if (![label isKindOfClass:%c(YTFormattedStringLabel)]) {
+        UIColor *color = [currentColorPalette() textPrimary];
+        ((UILabel *)label).textColor = color ?: UIColor.whiteColor;
+    }
     BOOL isLike = [objc_getAssociatedObject(label, RYDCountIsLikeKey) boolValue];
     getVoteFromVideoWithHandler(cache, videoId, maxRetryCount, ^(NSDictionary *data, NSString *error) {
         dispatch_async(dispatch_get_main_queue(), ^{
             if (!ForceShowActionBarCounts() || label.superview == nil) return;
-            if (isLike)
-                label.text = error ? FAILED : getNormalizedLikes(getLikeData(data), nil);
-            else
-                label.text = getNormalizedDislikes(getDislikeData(data), error);
+            NSString *count = isLike ? (error ? FAILED : getNormalizedLikes(getLikeData(data), nil)) : getNormalizedDislikes(getDislikeData(data), error);
+            rydSetCountText(label, count);
+            rydPlaceCountLabel(label.superview, label);
         });
     });
 }
 
 static BOOL rydViewHasCountText(UIView *view, UIView *skip) {
     if (view == skip || view.hidden || view.alpha < 0.01) return NO;
+    Class formattedClass = %c(YTFormattedStringLabel);
+    if (formattedClass && [view isKindOfClass:formattedClass]) return NO;
     if ([view isKindOfClass:[UILabel class]] && ((UILabel *)view).text.length > 0)
         return YES;
     for (UIView *subview in view.subviews) {
@@ -600,39 +656,100 @@ static void rydRemoveCountLabel(UIView *button);
 
 static void rydAttachCountLabel(UIView *button, BOOL isLike) {
     if (!TweakEnabled() || !ForceShowActionBarCounts() || !button) return;
-    if (rydButtonHasOwnCount(button)) {
+    YTSlimVideoDetailsActionView *actionView = rydEnclosingActionView(button);
+    UIView *host = actionView ?: button;
+    if (!actionView && rydButtonHasOwnCount(button)) {
         rydRemoveCountLabel(button);
         return;
     }
-    UILabel *label = objc_getAssociatedObject(button, RYDCountLabelKey);
+    UIView *label = objc_getAssociatedObject(host, RYDCountLabelKey);
     if (!label) {
-        label = [[UILabel alloc] init];
-        label.font = [UIFont systemFontOfSize:11 weight:UIFontWeightMedium];
-        label.textAlignment = NSTextAlignmentCenter;
-        label.text = FETCHING;
-        label.textColor = UIColor.whiteColor;
+        Class formattedClass = %c(YTFormattedStringLabel);
+        if (formattedClass) {
+            YTFormattedStringLabel *formatted = [[formattedClass alloc] init];
+            formatted.sizesWidth = NO;
+            [formatted setTypeKind:RYDActionLabelTypeKind typeVariant:RYDActionLabelTypeVariant];
+            formatted.numberOfLines = 1;
+            formatted.textAlignment = NSTextAlignmentCenter;
+            label = formatted;
+        } else {
+            UILabel *plain = [[UILabel alloc] init];
+            plain.font = [UIFont systemFontOfSize:11 weight:UIFontWeightMedium];
+            plain.textAlignment = NSTextAlignmentCenter;
+            plain.textColor = UIColor.whiteColor;
+            label = plain;
+        }
         label.userInteractionEnabled = NO;
         label.backgroundColor = UIColor.clearColor;
         objc_setAssociatedObject(label, RYDCountIsLikeKey, @(isLike), OBJC_ASSOCIATION_RETAIN_NONATOMIC);
-        objc_setAssociatedObject(button, RYDCountLabelKey, label, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
-        [button addSubview:label];
+        objc_setAssociatedObject(host, RYDCountLabelKey, label, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        [host addSubview:label];
     }
-    rydPlaceCountLabel(button, label);
-    rydLoadCountLabel(button, label);
+    rydPlaceCountLabel(host, label);
+    rydLoadCountLabel(host, label);
 }
 
 static void rydRemoveCountLabel(UIView *button) {
-    UILabel *label = objc_getAssociatedObject(button, RYDCountLabelKey);
+    UIView *label = objc_getAssociatedObject(button, RYDCountLabelKey);
     if (!label) return;
     [label removeFromSuperview];
     objc_setAssociatedObject(button, RYDCountLabelKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
 }
 
+%hook YTSlimVideoDetailsActionView
+
+- (CGSize)sizeThatFits:(CGSize)size {
+    CGSize fit = %orig;
+    if (fit.height < 1)
+        return fit;
+    id renderer = nil;
+    @try {
+        renderer = [self valueForKey:@"_supportedRenderer"];
+    } @catch (id ex) {
+        return fit;
+    }
+    if (![renderer respondsToSelector:@selector(slimButton_isLikeButton)])
+        return fit;
+    BOOL isLike = [renderer slimButton_isLikeButton];
+    BOOL isDislike = [renderer respondsToSelector:@selector(slimButton_isDislikeButton)] && [renderer slimButton_isDislikeButton];
+    if (!isLike && !isDislike)
+        return fit;
+    fit.height += 16;
+    return fit;
+}
+
+- (void)layoutSubviews {
+    %orig;
+    id renderer = nil;
+    @try {
+        renderer = [self valueForKey:@"_supportedRenderer"];
+    } @catch (id ex) {
+        return;
+    }
+    if (![renderer respondsToSelector:@selector(slimButton_isLikeButton)]) return;
+    BOOL isLike = [renderer slimButton_isLikeButton];
+    BOOL isDislike = [renderer respondsToSelector:@selector(slimButton_isDislikeButton)] && [renderer slimButton_isDislikeButton];
+    if (!isLike && !isDislike) {
+        rydRemoveCountLabel(self);
+        return;
+    }
+    rydAttachCountLabel(self, isLike);
+}
+
+- (void)updateVisibility {
+    %orig;
+    UIView *label = objc_getAssociatedObject(self, RYDCountLabelKey);
+    if (label)
+        label.alpha = self.label.alpha;
+}
+
+%end
+
 %hook ASDisplayNode
 
 - (void)setAccessibilityIdentifier:(NSString *)identifier {
     %orig;
-    if (!self.isNodeLoaded) return;
+    if (!self.isNodeLoaded || rydEnclosingActionView(self.view)) return;
     BOOL isLike = NO;
     if (rydIsActionBarCountButton(identifier, &isLike))
         rydAttachCountLabel(self.view, isLike);
@@ -642,8 +759,8 @@ static void rydRemoveCountLabel(UIView *button) {
     %orig;
     if (!self.isNodeLoaded) return;
     UIView *view = self.view;
-    if (!view) return;
-    UILabel *existing = objc_getAssociatedObject(view, RYDCountLabelKey);
+    if (!view || rydEnclosingActionView(view)) return;
+    UIView *existing = objc_getAssociatedObject(view, RYDCountLabelKey);
     BOOL isCountButton = rydIsActionBarCountButton(self.accessibilityIdentifier, NULL);
     if (!existing && !isCountButton) return;
     if (!ForceShowActionBarCounts() || rydButtonHasOwnCount(view)) {

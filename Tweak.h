@@ -22,7 +22,10 @@
 #import <YouTubeHeader/YTIFormattedString.h>
 #import <YouTubeHeader/YTILikeButtonRenderer.h>
 #import <YouTubeHeader/YTIToggleButtonRenderer.h>
+#import <YouTubeHeader/YTISlimMetadataButtonSupportedRenderers.h>
+#import <YouTubeHeader/YTFormattedStringLabel.h>
 #import <YouTubeHeader/YTPageStyleController.h>
+#import <YouTubeHeader/YTSlimVideoDetailsActionView.h>
 #import <YouTubeHeader/YTPlayerViewController.h>
 #import <YouTubeHeader/YTQTMButton.h>
 #import <YouTubeHeader/YTReelWatchLikesController.h>
